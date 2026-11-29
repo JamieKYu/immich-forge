@@ -13,9 +13,12 @@ ENV DEBIAN_FRONTEND=noninteractive \
     NVIDIA_DRIVER_CAPABILITIES=compute,utility
 
 # Only Python: OpenCV is the headless build, so no libGL / X11 / Qt libraries.
+# The base image also ships Pebble (/usr/bin/pebble, a Go service manager not
+# tracked by dpkg); nothing here uses it, so drop it with its Go CVEs.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     python3.14 python3.14-venv \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -f /usr/bin/pebble
 
 # Ubuntu doesn't allow system-wide pip installs (PEP 668), so install into a venv.
 # It's first on PATH, so `python`, `pip` and `uvicorn` all resolve to it.
@@ -37,10 +40,13 @@ RUN pip install torch==2.14.1 torchvision==0.29.1 \
 COPY requirements-ml.txt requirements-ml-nodeps.txt ./
 # A failed install fails the build: an image without its models would quietly
 # serve only the classical fallbacks.
+# The opencv-python check fails the build if anything pulled in the full build.
+# pip is removed last: it's only needed to build the image, and it vendors code
+# from an old setuptools that scanners flag.
 RUN pip install -r requirements-ml.txt \
     && pip install --no-deps -r requirements-ml-nodeps.txt \
-    && ! pip show -q opencv-python
-# (The last check fails the build if anything pulled in the full opencv-python.)
+    && ! pip show -q opencv-python \
+    && pip uninstall -y pip
 
 COPY app ./app
 COPY scripts ./scripts
