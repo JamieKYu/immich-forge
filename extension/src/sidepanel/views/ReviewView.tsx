@@ -12,6 +12,8 @@ export function ReviewView({
   operations,
   before,
   onBack,
+  onDiscarded,
+  onSaved,
 }: {
   client: ForgeClient
   initialJob: JobInfo
@@ -21,6 +23,9 @@ export function ReviewView({
   // Back to the photo screen with the same choices. An unsaved result is
   // simply left behind; nothing reaches Immich without "Save to Immich".
   onBack: () => void
+  // Usage counters: a finished result was discarded / saved to Immich.
+  onDiscarded?: () => void
+  onSaved?: () => void
 }) {
   const [job, setJob] = useState<JobInfo>(initialJob)
   const [after, setAfter] = useState<string | null>(null)
@@ -58,6 +63,7 @@ export function ReviewView({
     try {
       const r = await client.accept(job.job_id)
       setAccepted(r.new_asset_id)
+      onSaved?.()
       // Refresh the Immich page so the newly stacked primary shows up.
       void reloadActiveTab()
     } catch (e) {
@@ -65,6 +71,13 @@ export function ReviewView({
     } finally {
       setAccepting(false)
     }
+  }
+
+  function discard() {
+    // Only a finished result counts as a discarded forge; backing out while
+    // it's still processing (or after a failure) doesn't.
+    if (after) onDiscarded?.()
+    onBack()
   }
 
   if (accepted) {
@@ -117,7 +130,7 @@ export function ReviewView({
 
       {/* Primary action rightmost (macOS / Chrome convention). */}
       <div className="actionbar">
-        <button onClick={onBack} disabled={accepting} title="Throw this result away and go back to the settings">
+        <button onClick={discard} disabled={accepting} title="Throw this result away and go back to the settings">
           Discard
         </button>
         <button
