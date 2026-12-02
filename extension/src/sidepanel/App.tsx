@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react'
 import { type ConnectionResult, testConnection } from '../lib/connection'
+import {
+  recordAnalyzed,
+  recordDiscarded,
+  recordForged,
+  recordSaved,
+  shouldPrompt,
+} from '../lib/feedback'
 import { ForgeClient } from '../lib/forge-client'
 import { ensureForgeAccess, forgeOriginPattern, hasForgeAccess } from '../lib/host-permissions'
 import { suggestedOperations } from '../lib/operations'
@@ -13,6 +20,7 @@ import type {
   Settings,
 } from '../lib/types'
 import { GearIcon } from '../ui/icons'
+import { FeedbackBanner } from './FeedbackBanner'
 import { useActiveAsset } from './useActiveAsset'
 import { useAssetImage } from './useAssetImage'
 import { type PhotoAnalysis, PhotoView } from './views/PhotoView'
@@ -34,7 +42,16 @@ export function App() {
   // Whether we hold host access to the configured Forge origin (null = checking).
   const [access, setAccess] = useState<boolean | null>(null)
   const [connection, setConnection] = useState<ConnectionResult | null>(null)
+  const [showFeedback, setShowFeedback] = useState(false)
   const assetId = useActiveAsset()
+
+  // Count each forge; ask for feedback right after the one that meets the
+  // usage criteria (and again on later forges until answered or dismissed).
+  function onForged() {
+    void recordForged().then((s) => {
+      if (shouldPrompt(s)) setShowFeedback(true)
+    })
+  }
 
   useEffect(() => {
     loadSettings().then(setSettings)
@@ -86,6 +103,7 @@ export function App() {
         mode={settings.mode}
         onSaveMode={(mode) => void saveSettings({ ...settings, mode })}
         models={models}
+        onForged={onForged}
       />
     )
   }
@@ -114,6 +132,7 @@ export function App() {
           )}
         </div>
       )}
+      {showFeedback && <FeedbackBanner onClose={() => setShowFeedback(false)} />}
       <main>{body}</main>
     </div>
   )
@@ -191,6 +210,7 @@ function PhotoForge({
   mode,
   onSaveMode,
   models,
+  onForged,
 }: {
   client: ForgeClient
   assetId: string
@@ -199,6 +219,8 @@ function PhotoForge({
   mode: Mode
   onSaveMode: (mode: Mode) => void
   models: ModelsInfo | null
+  // A photo was submitted to the server (counts toward the feedback prompt).
+  onForged: () => void
 }) {
   const [asset, setAsset] = useState<ImmichAsset | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -224,15 +246,16 @@ function PhotoForge({
     let live = true
     client
       .analyze(assetId, defaults)
-      .then((a) =>
-        live &&
+      .then((a) => {
+        void recordAnalyzed()
+        if (!live) return
         setAnalysis({
           state: 'done',
           lowQuality: a.low_quality,
           suggested: suggestedOperations(a),
           reasons: a.reasons ?? {},
-        }),
-      )
+        })
+      })
       .catch(
         () => live && setAnalysis({ state: 'done', lowQuality: false, suggested: null, reasons: {} }),
       )
@@ -295,6 +318,8 @@ function PhotoForge({
         operations={job.operations}
         before={preview}
         onBack={() => setJob(null)}
+        onDiscarded={() => void recordDiscarded()}
+        onSaved={() => void recordSaved()}
       />
     )
   }
@@ -312,7 +337,10 @@ function PhotoForge({
       operations={operations}
       onOperationsChange={changeOperations}
       onModeChange={changeMode}
-      onSubmitted={(info, ops) => setJob({ info, operations: ops })}
+      onSubmitted={(info, ops) => {
+        onForged()
+        setJob({ info, operations: ops })
+      }}
     />
   )
 }
