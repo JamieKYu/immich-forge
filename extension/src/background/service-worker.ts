@@ -22,22 +22,29 @@ const iconSet = (state: 'active' | 'inactive') => ({
   48: `icons/forge-${state}-48.png`,
 })
 
+// Callback form, reading lastError ourselves: setIcon reports a closed tab
+// ("No tab with id") as an *unchecked* runtime.lastError even when the promise
+// form is awaited inside try/catch. Tabs can vanish between the event and the
+// update (closed, or a prerendered tab that was never shown); that's harmless.
+function quietly(call: (done: () => void) => void): Promise<void> {
+  return new Promise((resolve) =>
+    call(() => {
+      void chrome.runtime.lastError
+      resolve()
+    }),
+  )
+}
+
 async function applyIcon(tabId: number, assetId: string | null) {
   // The lit (colored) icon means "you can forge this photo"; the unlit (grey)
   // icon means there's nothing to forge here. The action stays enabled in both
   // states so a click always opens the panel (which guides you when unlit).
-  try {
-    await chrome.action.setIcon({
-      tabId,
-      path: iconSet(assetId ? 'active' : 'inactive'),
-    })
-    await chrome.action.setTitle({
-      tabId,
-      title: assetId ? 'Forge this photo' : 'Forge for Immich',
-    })
-  } catch {
-    // tab may have closed between event and update; ignore.
-  }
+  await quietly((done) =>
+    chrome.action.setIcon({ tabId, path: iconSet(assetId ? 'active' : 'inactive') }, done),
+  )
+  await quietly((done) =>
+    chrome.action.setTitle({ tabId, title: assetId ? 'Forge this photo' : 'Forge for Immich' }, done),
+  )
 }
 
 async function publishActive(assetId: string | null) {
@@ -71,12 +78,21 @@ chrome.tabs.onActivated.addListener(async ({ tabId }) => {
 // pushState and does NOT fire onUpdated reliably. Catch it here.
 chrome.webNavigation.onHistoryStateUpdated.addListener((d) => {
   if (d.frameId !== 0) return
-  void chrome.tabs.get(d.tabId).then((tab) => handleTab(d.tabId, d.url, tab.active))
+  chrome.tabs
+    .get(d.tabId)
+    .then((tab) => handleTab(d.tabId, d.url, tab.active))
+    .catch(() => {
+      /* tab gone (or a prerendered tab) */
+    })
 })
 
 // Switching windows.
 chrome.windows.onFocusChanged.addListener(async (windowId) => {
   if (windowId === chrome.windows.WINDOW_ID_NONE) return
-  const [tab] = await chrome.tabs.query({ active: true, windowId })
-  if (tab?.id != null) await handleTab(tab.id, tab.url, true)
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, windowId })
+    if (tab?.id != null) await handleTab(tab.id, tab.url, true)
+  } catch {
+    /* window gone */
+  }
 })
