@@ -5,8 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite build --watch",
-    "build": "tsc --noEmit && vite build",
+    "dev:firefox": "vite build --watch --mode firefox",
+    "build": "tsc --noEmit && vite build && vite build --mode firefox",
+    "build:chrome": "tsc --noEmit && vite build",
+    "build:firefox": "tsc --noEmit && vite build --mode firefox",
     "lint": "tsc --noEmit",
+    "lint:firefox": "web-ext lint --source-dir dist/firefox",
     "test": "vitest run",
     "test:watch": "vitest"
   },
@@ -19,10 +23,14 @@
     "jsdom": "^25.0.1",
     "typescript": "5.7.2",
     "vite": "^6.4.3",
-    "vitest": "^3.0.5"
+    "vitest": "^3.0.5",
+    "web-ext": "10.9.0"
   },
   "dependencies": {
     "react": "18.3.1",
     "react-dom": "18.3.1"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

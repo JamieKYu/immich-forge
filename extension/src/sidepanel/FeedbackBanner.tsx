@@ -6,8 +6,8 @@ import {
   mailtoUrl,
   MAX_FEEDBACK_LENGTH,
   snoozePrompt,
-  STORE_REVIEWS_URL,
 } from '../lib/feedback'
+import { BROWSER } from '../lib/browser'
 import { CloseIcon, ExternalIcon } from '../ui/icons'
 
 type Step = 'pulse' | 'rate' | 'form' | 'thanks'
@@ -73,13 +73,13 @@ export function FeedbackBanner({ onClose }: { onClose: () => void }) {
         <>
           <p className="feedback-title">Awesome!</p>
           <p className="feedback-copy">
-            As an independent developer, a rating on the Chrome Web Store goes a long way in
+            As an independent developer, a rating on {BROWSER.storeName} goes a long way in
             helping other Immich users discover the tool.
           </p>
           <div className="feedback-actions">
             <a
               className="button primary"
-              href={STORE_REVIEWS_URL}
+              href={BROWSER.storeReviewsUrl}
               target="_blank"
               rel="noreferrer"
               onClick={() => {
@@ -87,7 +87,7 @@ export function FeedbackBanner({ onClose }: { onClose: () => void }) {
                 onClose()
               }}
             >
-              Rate on Chrome Web Store <ExternalIcon />
+              Rate on {BROWSER.storeName} <ExternalIcon />
             </a>
           </div>
         </>

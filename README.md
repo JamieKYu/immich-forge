@@ -37,7 +37,7 @@ Two design choices (see the build plan):
 
 ```
 server/      FastAPI service + GPU pipeline + Immich client  (Docker, NVIDIA)
-extension/   Manifest V3 Chrome extension (Vite + React + TS)
+extension/   Manifest V3 browser extension, Chrome + Firefox (Vite + React + TS)
 ```
 
 See [`server/README.md`](server/README.md) and
@@ -71,7 +71,7 @@ docker compose up --build
 # 2. Extension
 cd extension
 npm install
-npm run build                 # load extension/dist as an unpacked extension in Chrome
+npm run build                 # load extension/dist/chrome (Chrome) or dist/firefox (Firefox)
 ```
 
 Then open `http://localhost:8000`: the setup page connects Immich and creates
@@ -106,7 +106,7 @@ never ships anything — a merge just runs the tests (and uploads the extension
 | Push this tag | Triggers | Result |
 | --- | --- | --- |
 | `api-vX.Y.Z` | server tests → Docker build | `jamiekyu/immich-forge:latest` **and** `:vX.Y.Z` pushed to Docker Hub |
-| `ext-vX.Y.Z` | extension tests → build | extension `.zip` attached to a **draft** GitHub Release (the Chrome Web Store upload stays a manual step) |
+| `ext-vX.Y.Z` | extension tests → build | Chrome and Firefox `.zip`s (plus the source `.zip` AMO asks for) attached to a **draft** GitHub Release (the Chrome Web Store and Firefox Add-ons uploads stay manual steps) |
 
 The two families never cross-trigger: an `api-v` tag can't ship the extension,
 and an `ext-v` tag can't ship the image. Cut a release with the helper scripts

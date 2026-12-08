@@ -26,7 +26,7 @@ import { useAssetImage } from './useAssetImage'
 import { type PhotoAnalysis, PhotoView } from './views/PhotoView'
 import { ReviewView } from './views/ReviewView'
 
-// Server setup lives on Chrome's options page; the panel only links there.
+// Server setup lives on the extension's options page; the panel only links there.
 // openOptionsPage() rejects ("Could not create an options page") when the
 // running manifest has no options_ui, e.g. an unpacked build updated on disk
 // without reloading the extension. Fall back to opening the page in a tab.

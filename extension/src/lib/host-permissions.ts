@@ -2,7 +2,7 @@
 // front. We request it at runtime (scoped to just that origin) when the user
 // saves their settings — see manifest's optional_host_permissions.
 
-// The origin match pattern Chrome needs (e.g. "http://gpu-host:8000/*"), or null
+// The origin match pattern the browser needs (e.g. "http://gpu-host:8000/*"), or null
 // if the URL is empty/invalid.
 export function forgeOriginPattern(forgeUrl: string): string | null {
   try {

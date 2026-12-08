@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Release the Chrome EXTENSION.
+# Release the browser EXTENSION (Chrome + Firefox, one shared version).
 #
 # Bumps the version in extension/manifest.config.ts and extension/package.json,
 # commits that to main, pushes it, then creates and pushes an `ext-v*` tag on the
-# bumped commit. The tag triggers CI to build the production .zip and attach it to
-# a draft GitHub Release. (The Web Store upload stays manual.)
+# bumped commit. The tag triggers CI to build the Chrome and Firefox .zips (plus
+# the source .zip AMO asks for) and attach them to a draft GitHub Release. (The
+# Chrome Web Store and Firefox Add-ons uploads stay manual.)
 #
 # Usage:
 #   scripts/release-extension.sh [major|minor|patch|X.Y.Z]   (default: patch)

@@ -2,7 +2,7 @@
 // appears for users who've clearly gotten value from the extension: enough
 // forged photos, spread over several days, and not asked recently. Everything
 // stays in chrome.storage.local; nothing is sent anywhere unless the user
-// clicks through to the Chrome Web Store, GitHub, or their email client.
+// clicks through to the browser's add-on store, GitHub, or their email client.
 
 export const FEEDBACK_KEY = 'forgeFeedback'
 
@@ -10,8 +10,6 @@ export const MIN_FORGED = 25
 export const MIN_ACTIVE_DAYS = 3
 export const COOLDOWN_MS = 90 * 24 * 60 * 60 * 1000
 
-export const STORE_REVIEWS_URL =
-  'https://chromewebstore.google.com/detail/ceaoooljelkcaagcljambkdldadpblgc/reviews'
 const GITHUB_NEW_ISSUE_URL = 'https://github.com/JamieKYu/immich-forge/issues/new'
 const FEEDBACK_EMAIL = 'jamiekyu@gmail.com'
 
@@ -113,7 +111,7 @@ export function snoozePrompt(now = Date.now()): Promise<FeedbackState> {
   return update(() => ({ lastPromptDate: now }))
 }
 
-// Went to rate on the Chrome Web Store: never prompt again.
+// Went to rate on the add-on store: never prompt again.
 export function completePrompt(now = Date.now()): Promise<FeedbackState> {
   return update(() => ({ status: 'completed', lastPromptDate: now }))
 }
