@@ -9,7 +9,8 @@ export interface ForgeOperations {
   upscale: boolean
   upscale_factor: 2 | 4
   face_restore: boolean
-  face_fidelity: number // 0..1
+  face_fidelity: number // 0..1 (CodeFormer w: 1 = closest to the original face)
+  face_blend: number // 0..1 (blend restored face toward original; older servers ignore it)
 }
 
 export type JobStatus = 'queued' | 'running' | 'done' | 'error'
@@ -87,5 +88,9 @@ export const DEFAULT_OPERATIONS: ForgeOperations = {
   upscale: true,
   upscale_factor: 4,
   face_restore: false,
-  face_fidelity: 0.95, // lean strongly toward fidelity: lower values let CodeFormer reinvent eyes (mismatched iris colour)
+  // Face strength 0.25 (see faceStrength in operations.ts):
+  // CodeFormer at full fidelity, blended 25% over the original face. Lower
+  // fidelity lets CodeFormer reinvent eyes (mismatched iris colour).
+  face_fidelity: 1,
+  face_blend: 0.25,
 }

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   describeOperations,
+  FACE_STRENGTH_MAX,
+  FACE_STRENGTH_MIN,
+  faceOpsForStrength,
+  faceStrength,
   stageLabel,
   suggestedOperations,
   toRequest,
@@ -42,6 +46,16 @@ describe('suggestedOperations', () => {
     const partial = { colorize: true } as unknown as ForgeOperations
     const ops = suggestedOperations({ low_quality: false, metrics: {}, suggested: partial })
     expect(ops).toEqual({ ...DEFAULT_OPERATIONS, colorize: true })
+  })
+
+  it("keeps the extension's face strength over the server's API defaults", () => {
+    const server = { ...DEFAULT_OPERATIONS, face_restore: true, face_fidelity: 0.95, face_blend: 1 }
+    const ops = suggestedOperations({ low_quality: false, metrics: {}, suggested: server })
+    expect(ops).toMatchObject({
+      face_restore: true,
+      face_fidelity: DEFAULT_OPERATIONS.face_fidelity,
+      face_blend: DEFAULT_OPERATIONS.face_blend,
+    })
   })
 })
 
@@ -116,5 +130,31 @@ describe('stageLabel', () => {
 
   it('falls back to a readable version of unknown stages', () => {
     expect(stageLabel('new_stage', ops())).toBe('New stage')
+  })
+})
+
+describe('face restoration strength', () => {
+  it('blends toward the original up to 1, then lowers fidelity', () => {
+    expect(faceOpsForStrength(0.1)).toEqual({ face_fidelity: 1, face_blend: 0.1 })
+    expect(faceOpsForStrength(0.25)).toEqual({ face_fidelity: 1, face_blend: 0.25 })
+    expect(faceOpsForStrength(1)).toEqual({ face_fidelity: 1, face_blend: 1 })
+    expect(faceOpsForStrength(1.25)).toEqual({ face_fidelity: 0.75, face_blend: 1 })
+  })
+
+  it('round-trips every slider step', () => {
+    for (let s = FACE_STRENGTH_MIN; s <= FACE_STRENGTH_MAX + 1e-9; s += 0.05) {
+      expect(faceStrength(ops(faceOpsForStrength(s)))).toBeCloseTo(s, 5)
+    }
+  })
+
+  it('clamps out-of-range saved settings onto the slider', () => {
+    expect(faceStrength(ops({ face_fidelity: 0.95, face_blend: 1 }))).toBe(1.05)
+    expect(faceStrength(ops({ face_fidelity: 0, face_blend: 1 }))).toBe(FACE_STRENGTH_MAX)
+    expect(faceStrength(ops({ face_fidelity: 1, face_blend: 0 }))).toBe(FACE_STRENGTH_MIN)
+  })
+
+  it('defaults to 25% restored over the original face', () => {
+    expect(DEFAULT_OPERATIONS).toMatchObject({ face_fidelity: 1, face_blend: 0.25 })
+    expect(faceStrength(DEFAULT_OPERATIONS)).toBe(0.25)
   })
 })

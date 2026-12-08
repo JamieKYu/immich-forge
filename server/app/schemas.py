@@ -52,6 +52,11 @@ class ForgeOperations(BaseModel):
     # still cleaning it up. Drop it toward 0.5 only for heavily damaged photos
     # that need more aggressive reconstruction.
     face_fidelity: float = Field(0.95, ge=0.0, le=1.0)
+    # Blends the restored face back toward the original face crop (1 = fully
+    # restored, 0 = original), like denoise_strength. Even fidelity 1 replaces
+    # the face with the model's output, which can look too sharp; this goes
+    # softer than that. Applies to every face backend, GFPGAN included.
+    face_blend: float = Field(1.0, ge=0.0, le=1.0)
 
 
 class ForgeRequest(BaseModel):

@@ -15,6 +15,11 @@
     its prior add texture. If either weight is missing the stage degrades to
     whichever model loaded.
 
+Whatever the backend, `face_blend` then mixes the restored crop back toward the
+original aligned crop (1 = fully restored, 0 = original) before paste-back. It
+reaches softer results than CodeFormer's fidelity alone, which still replaces
+the whole face even at w=1, and gives GFPGAN a strength control too.
+
 Detection, alignment and paste-back are shared (`faces.py`, facexlib); the
 models only see aligned 512px crops. When no model/weights are available this
 stage is a logged no-op rather than a degraded approximation — classical CV
@@ -157,13 +162,15 @@ class FaceRestorer:
         fidelity: float,
         factor: int = 1,
         upscaler=None,
+        blend: float = 1.0,
     ) -> np.ndarray:
         """Restore faces, optionally upscaling in the same pass.
 
         `factor > 1` together with `upscaler` runs the combined face+upscale
         path: the background is upscaled and the restored faces are pasted onto
         it (see the module docstring). Otherwise it's an in-place restore at the
-        source resolution."""
+        source resolution. `blend` mixes each restored crop back toward its
+        original (1 = fully restored, 0 = original)."""
         if self._disabled:
             return img
 
@@ -181,10 +188,14 @@ class FaceRestorer:
         def restore_crop(t):
             # GFPGAN first (structure/symmetry; ignores fidelity), then
             # CodeFormer (texture; `fidelity` is its w knob).
+            original = t
             if gfpgan is not None:
                 t = gfpgan(t, return_rgb=False)[0].clamp(-1.0, 1.0)
             if codeformer is not None:
                 t = codeformer(t, w=fidelity, adain=True)[0]
+            if blend < 1.0:
+                # Both crops are [-1, 1] tensors of the same aligned face.
+                t = original + (t - original) * blend
             return t
 
         bg = upscaler(img, upscale) if upscale > 1 else None
