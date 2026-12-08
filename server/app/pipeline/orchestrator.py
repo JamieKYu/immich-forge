@@ -132,7 +132,7 @@ class Pipeline:
             elif stage == "colorize":
                 img = self.colorizer(img)
             elif stage == "face_restore":
-                img = self.face(img, ops.face_fidelity)
+                img = self.face(img, ops.face_fidelity, blend=ops.face_blend)
             elif stage == "upscale":
                 eff = self.upscaler.effective_factor(img, ops.upscale_factor)
                 if eff < ops.upscale_factor:
@@ -146,7 +146,9 @@ class Pipeline:
                     # upscaled and the restored faces are pasted on top of it.
                     # Pass the clamped factor so the paste matches the note above
                     # (eff <= 1 degrades to an in-place restore, no upscale).
-                    img = self.face(img, ops.face_fidelity, eff, self.upscaler)
+                    img = self.face(
+                        img, ops.face_fidelity, eff, self.upscaler, blend=ops.face_blend
+                    )
                 else:
                     img = self.upscaler(img, ops.upscale_factor)
             log.info("stage %s done -> %s", stage, img.shape)

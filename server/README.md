@@ -224,6 +224,13 @@ realistic skin texture back. `face_fidelity`
 drives the CodeFormer pass here, so set it **low** (~0.3-0.5) to let the prior
 add texture. If either weight is absent the stage degrades to whichever loaded.
 
+`face_blend` (default 1) works with every face backend: it mixes each restored
+crop back toward the original face before paste-back (1 = fully restored, 0 =
+original). Even at `face_fidelity` 1 CodeFormer replaces the whole face, which
+can look too sharp; blending goes softer than that. The extension's strength
+slider blends from 10% restored at the left end (the default is 25%) up to
+fully restored, and then lowers `face_fidelity` to 0.75 at the right end.
+
 **Model licenses** differ — see the table in the [root README](../README.md#third-party-components).
 Note the **default** `codeformer` face backend uses code + weights under the
 **non-commercial** S-Lab License; switch to `gfpgan` (Apache-2.0) for commercial

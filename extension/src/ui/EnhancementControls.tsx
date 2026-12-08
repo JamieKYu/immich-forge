@@ -1,5 +1,12 @@
 import type { ReactNode } from 'react'
-import { type GatedOperation, unavailableReason } from '../lib/operations'
+import {
+  FACE_STRENGTH_MAX,
+  FACE_STRENGTH_MIN,
+  faceOpsForStrength,
+  faceStrength,
+  type GatedOperation,
+  unavailableReason,
+} from '../lib/operations'
 import type { ForgeOperations, ModelsInfo, OperationKey } from '../lib/types'
 import { Switch } from './Switch'
 
@@ -134,15 +141,16 @@ export function EnhancementControls({
         >
           {operations.face_restore && !reason('face_restore') && (
             <AdjustStrength>
-              {/* Shown as strength = 1 - face_fidelity (fidelity 1 = closest to
-                  the original face), so right is stronger like the other slider. */}
+              {/* One strength slider over face_blend + face_fidelity; see
+                  faceStrength in operations.ts. Right is stronger. */}
               <Slider
                 label="Face restoration strength"
                 left="Closer to original"
                 right="Sharper"
-                min={0}
-                value={1 - operations.face_fidelity}
-                onChange={(v) => set({ face_fidelity: Math.round((1 - v) * 100) / 100 })}
+                min={FACE_STRENGTH_MIN}
+                max={FACE_STRENGTH_MAX}
+                value={faceStrength(operations)}
+                onChange={(v) => set(faceOpsForStrength(v))}
                 note="Higher can change how the person looks."
               />
             </AdjustStrength>
@@ -215,6 +223,7 @@ function Slider({
   left,
   right,
   min,
+  max = 1,
   value,
   onChange,
   note,
@@ -223,6 +232,7 @@ function Slider({
   left: string
   right: string
   min: number
+  max?: number
   value: number
   onChange: (v: number) => void
   // Optional caveat shown under the slider.
@@ -236,7 +246,7 @@ function Slider({
           type="range"
           aria-label={label}
           min={min}
-          max={1}
+          max={max}
           step={0.05}
           value={value}
           onChange={(e) => onChange(Number(e.target.value))}

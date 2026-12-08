@@ -33,6 +33,26 @@ describe('loadSettings', () => {
     expect(s.operations.upscale_factor).toBe(DEFAULT_OPERATIONS.upscale_factor)
   })
 
+  it('resets face strength saved before face_blend existed', async () => {
+    vi.mocked(chrome.storage.local.get).mockResolvedValue({
+      forgeSettings: { version: 2, operations: { face_restore: true, face_fidelity: 0.95 } },
+    })
+    const s = await loadSettings()
+    expect(s.operations).toMatchObject({
+      face_restore: true,
+      face_fidelity: DEFAULT_OPERATIONS.face_fidelity,
+      face_blend: DEFAULT_OPERATIONS.face_blend,
+    })
+  })
+
+  it('keeps a saved face strength once face_blend exists', async () => {
+    vi.mocked(chrome.storage.local.get).mockResolvedValue({
+      forgeSettings: { version: 2, operations: { face_fidelity: 0.8, face_blend: 1 } },
+    })
+    const s = await loadSettings()
+    expect(s.operations).toMatchObject({ face_fidelity: 0.8, face_blend: 1 })
+  })
+
   it('starts new installs in Auto mode', async () => {
     vi.mocked(chrome.storage.local.get).mockResolvedValue({})
     expect((await loadSettings()).mode).toBe('auto')

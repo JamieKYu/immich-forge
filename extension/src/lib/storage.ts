@@ -24,6 +24,13 @@ export async function loadSettings(): Promise<Settings> {
   if (stored && (stored.version ?? 1) < 2 && !operations.denoise) {
     operations.low_light = false
   }
+  // Saved before face_blend existed: the old fidelity-only strength doesn't
+  // map onto the new slider (an old 0.95 would pair with the new default
+  // blend), so start face strength over at the new default.
+  if (stored?.operations && stored.operations.face_blend === undefined) {
+    operations.face_fidelity = DEFAULT_OPERATIONS.face_fidelity
+    operations.face_blend = DEFAULT_OPERATIONS.face_blend
+  }
   // New installs (nothing saved) start in Auto. Settings saved before Auto
   // mode existed have no `mode`: those users keep Custom, the behaviour they
   // had, and can switch to Auto themselves.

@@ -164,3 +164,26 @@ def test_combined_upscale_pastes_onto_upscaled_background():
     assert calls == [2]  # the background is upscaled exactly once
     assert faces.calls == [(2, (20, 20, 3))]  # faces pasted at x2 onto it
     assert out.shape == (20, 20, 3)
+
+
+def _blend_run(blend: float) -> np.ndarray:
+    """Runs codeformer on a stubbed crop of zeros whose 'restored' output is
+    all ones; returns what reaches paste-back."""
+    r = _restorer("codeformer")
+    seen = {}
+
+    class Faces:
+        def restore(self, img, restore_crop, factor, bg):
+            seen["out"] = restore_crop(np.zeros((1, 3, 4, 4)))
+            return img
+
+    r._get_faces = lambda: Faces()
+    r._get_codeformer = lambda: (lambda t, w, adain: (np.ones_like(t),))
+    r(_img(), fidelity=1.0, blend=blend)
+    return seen["out"]
+
+
+def test_blend_mixes_restored_face_toward_original():
+    assert np.allclose(_blend_run(1.0), 1.0)   # fully restored (the default)
+    assert np.allclose(_blend_run(0.25), 0.25)
+    assert np.allclose(_blend_run(0.0), 0.0)   # the original crop
