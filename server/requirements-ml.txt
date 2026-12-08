@@ -30,5 +30,7 @@ scipy==1.18.1
 filterpy==2.0.0
 tqdm==4.70.1
 safetensors==0.8.0
-# torch: setuptools (it also bundles wheel, which must stay > 0.46.2).
+# torch: setuptools (it also bundles wheel, which must stay > 0.46.2) and
+# filelock (must stay >= 4.3.0; the torch index ships an older one).
 setuptools==84.2.1
+filelock==4.3.3
