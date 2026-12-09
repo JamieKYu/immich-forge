@@ -8,7 +8,7 @@ import {
   shouldPrompt,
 } from '../lib/feedback'
 import { ForgeClient } from '../lib/forge-client'
-import { ensureForgeAccess, forgeOriginPattern, hasForgeAccess } from '../lib/host-permissions'
+import { ensureForgeAccess, hasForgeAccess } from '../lib/host-permissions'
 import { suggestedOperations } from '../lib/operations'
 import { loadSettings, onSettingsChanged, saveSettings } from '../lib/storage'
 import type {
@@ -183,7 +183,12 @@ function Welcome() {
 // access to its origin yet (fresh install carried a saved URL, or access was
 // revoked). One click re-requests it, scoped to just that origin.
 function GrantAccess({ forgeUrl, onGranted }: { forgeUrl: string; onGranted: () => void }) {
-  const origin = forgeOriginPattern(forgeUrl)?.replace(/\/\*$/, '') ?? forgeUrl
+  let origin = forgeUrl
+  try {
+    origin = new URL(forgeUrl).origin
+  } catch {
+    /* shown as typed */
+  }
   async function grant() {
     if (await ensureForgeAccess(forgeUrl)) onGranted()
   }

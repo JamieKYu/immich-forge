@@ -3,10 +3,17 @@
 // saves their settings — see manifest's optional_host_permissions.
 
 // The origin match pattern the browser needs (e.g. "http://gpu-host:8000/*"), or null
-// if the URL is empty/invalid.
-export function forgeOriginPattern(forgeUrl: string): string | null {
+// if the URL is empty/invalid. Firefox match patterns can't carry a port (MDN;
+// Firefox bugs 1362809, 1468162): it gets the host alone, which covers every
+// port on that host. Chrome keeps the port, scoping access to the one server.
+export function forgeOriginPattern(
+  forgeUrl: string,
+  browser: 'chrome' | 'firefox' = __BROWSER__,
+): string | null {
   try {
-    return new URL(forgeUrl).origin + '/*'
+    const u = new URL(forgeUrl)
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null
+    return browser === 'firefox' ? `${u.protocol}//${u.hostname}/*` : `${u.origin}/*`
   } catch {
     return null
   }
