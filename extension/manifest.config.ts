@@ -83,7 +83,7 @@ const firefox = {
   browser_specific_settings: {
     gecko: {
       // Permanent: AMO ties the listing to this id.
-      id: 'jamiekyu@gmail.com',
+      id: 'forge-for-immich@jamiekyu',
       // 140 (ESR) is the first release with data_collection_permissions.
       strict_min_version: '140.0',
       // Photos only go to the user's own Forge server, and feedback leaves
