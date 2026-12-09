@@ -66,7 +66,7 @@ Firefox has no side panel API, so the same panel ships as a **sidebar**
 an event page rather than a service worker. Everything else is shared; the few
 differences are picked at build time by `__BROWSER__` (see
 `manifest.config.ts`, `vite.config.ts` and `src/lib/browser.ts`). It needs
-Firefox 140+ on desktop (Firefox for Android has no sidebars).
+Firefox 142+ on desktop (Firefox for Android has no sidebars).
 
 1. `npm run build:firefox`
 2. Go to `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…** →

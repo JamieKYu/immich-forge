@@ -84,8 +84,10 @@ const firefox = {
     gecko: {
       // Permanent: AMO ties the listing to this id.
       id: 'forge-for-immich@jamiekyu',
-      // 140 (ESR) is the first release with data_collection_permissions.
-      strict_min_version: '140.0',
+      // data_collection_permissions arrived in desktop 140 but Android 142,
+      // and AMO's linter checks this minimum against both; 142 keeps it clean
+      // (the add-on itself is desktop-only: Android has no sidebars).
+      strict_min_version: '142.0',
       // Photos only go to the user's own Forge server, and feedback leaves
       // only when the user sends it (GitHub / email).
       data_collection_permissions: { required: ['none'] },
