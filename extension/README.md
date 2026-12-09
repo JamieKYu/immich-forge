@@ -1,4 +1,4 @@
-# Forge for Immich — Chrome Extension
+# Forge for Immich — Browser Extension (Chrome + Firefox)
 
 Manifest V3 side-panel extension. It detects when you're **viewing a single
 photo** in the Immich web app and lights up the toolbar icon. Click it to open
@@ -28,13 +28,15 @@ API key — no Immich credentials are stored in the browser.
 
 ```bash
 npm install
-npm run build        # outputs ./dist
+npm run build        # both browsers: ./dist/chrome and ./dist/firefox
+npm run build:chrome # or just one
+npm run build:firefox
 ```
 
 Then load it in Chrome:
 
 1. Go to `chrome://extensions`, enable **Developer mode**.
-2. **Load unpacked** → select `extension/dist`.
+2. **Load unpacked** → select `extension/dist/chrome`.
 3. Open the side panel and click **Set up Forge server** (or the extension's
    **Options**). Enter your Forge server address (e.g. `http://gpu-host:8000`)
    and API token, then **Save & test**. Chrome prompts you to grant access to
@@ -54,20 +56,50 @@ photo screen apply to that photo only. Servers without Auto suggestions (before
 the release that added them) get no switch, just Custom. Options the connected server lacks or has turned off are
 greyed out with the reason.
 
-`npm run dev` rebuilds on change (reload the unpacked extension to pick up
-service-worker/manifest changes).
+`npm run dev` (Chrome) and `npm run dev:firefox` rebuild on change (reload
+the extension to pick up background/manifest changes).
+
+### Firefox
+
+Firefox has no side panel API, so the same panel ships as a **sidebar**
+(`sidebar_action`) that the toolbar button toggles, and the background runs as
+an event page rather than a service worker. Everything else is shared; the few
+differences are picked at build time by `__BROWSER__` (see
+`manifest.config.ts`, `vite.config.ts` and `src/lib/browser.ts`). It needs
+Firefox 140+ on desktop (Firefox for Android has no sidebars).
+
+1. `npm run build:firefox`
+2. Go to `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…** →
+   select `extension/dist/firefox/manifest.json`.
+3. Set up the server as above; Firefox asks to allow access to the Forge origin.
+
+`npm run lint:firefox` runs Mozilla's add-on linter (what AMO runs on upload)
+over `dist/firefox`. React DOM's internal `innerHTML` use shows up as two
+warnings; the extension's own code doesn't use it.
+
+### Building the Firefox package from source
+
+For AMO review: the uploaded package is bundled by Vite, so its source is
+submitted alongside it (`immich-forge-extension-source-vX.Y.Z.zip` on the
+GitHub release, which is this `extension/` directory at the tagged commit).
+To rebuild the identical package:
+
+1. Use Node.js 20 (see `.nvmrc`) and npm 10, on Linux or macOS.
+2. In the unzipped source directory: `npm ci && npm run build:firefox`
+3. The package contents are in `dist/firefox/`.
 
 ## Structure
 
 ```
-manifest.config.ts          MV3 manifest (via @crxjs/vite-plugin)
+manifest.config.ts          MV3 manifest per browser (via @crxjs/vite-plugin)
 public/icons/              lit (active) + unlit (inactive) PNGs, 16/32/48/128
-src/background/             service worker: per-tab icon swap + active asset id
+src/background/             background (Chrome service worker / Firefox event page):
+                            per-tab icon swap, active asset id, panel opening
 src/lib/                    types, settings storage, ForgeClient, immich-url parser,
                             connection test, operation helpers (labels, capability gating)
 src/ui/                     components shared by the panel and options page
   EnhancementControls      grouped enhancement options ("Repair" / "Enhance")
-src/options/                Chrome options page: server setup + default enhancements
+src/options/                options page: server setup + default enhancements
 src/sidepanel/             React UI
   App.tsx                  connection status + current-photo flow
   useActiveAsset.ts        active tab's asset id (live, SPA-aware)
@@ -87,4 +119,4 @@ src/sidepanel/             React UI
 - Toolbar icons are the "F" logo in two states (active/gradient, inactive/grey),
   committed under `public/icons/`. The design sheet and the generator that
   produces them are maintained separately; the committed PNGs are copied verbatim
-  from `public/icons/` into `dist/icons/` at build.
+  from `public/icons/` into `dist/<browser>/icons/` at build.

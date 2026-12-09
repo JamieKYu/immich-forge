@@ -8,7 +8,7 @@ import {
   shouldPrompt,
 } from '../lib/feedback'
 import { ForgeClient } from '../lib/forge-client'
-import { ensureForgeAccess, forgeOriginPattern, hasForgeAccess } from '../lib/host-permissions'
+import { ensureForgeAccess, hasForgeAccess } from '../lib/host-permissions'
 import { suggestedOperations } from '../lib/operations'
 import { loadSettings, onSettingsChanged, saveSettings } from '../lib/storage'
 import type {
@@ -26,7 +26,7 @@ import { useAssetImage } from './useAssetImage'
 import { type PhotoAnalysis, PhotoView } from './views/PhotoView'
 import { ReviewView } from './views/ReviewView'
 
-// Server setup lives on Chrome's options page; the panel only links there.
+// Server setup lives on the extension's options page; the panel only links there.
 // openOptionsPage() rejects ("Could not create an options page") when the
 // running manifest has no options_ui, e.g. an unpacked build updated on disk
 // without reloading the extension. Fall back to opening the page in a tab.
@@ -183,7 +183,12 @@ function Welcome() {
 // access to its origin yet (fresh install carried a saved URL, or access was
 // revoked). One click re-requests it, scoped to just that origin.
 function GrantAccess({ forgeUrl, onGranted }: { forgeUrl: string; onGranted: () => void }) {
-  const origin = forgeOriginPattern(forgeUrl)?.replace(/\/\*$/, '') ?? forgeUrl
+  let origin = forgeUrl
+  try {
+    origin = new URL(forgeUrl).origin
+  } catch {
+    /* shown as typed */
+  }
   async function grant() {
     if (await ensureForgeAccess(forgeUrl)) onGranted()
   }

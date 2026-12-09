@@ -5,6 +5,8 @@ import { defineConfig } from 'vitest/config'
 // Tests only exercise the pure lib/ modules, so a plain jsdom environment is all
 // they need.
 export default defineConfig({
+  // Tests run as the Chrome build; browser.test.ts covers both browsers' values.
+  define: { __BROWSER__: JSON.stringify('chrome') },
   test: {
     environment: 'jsdom',
     globals: true,

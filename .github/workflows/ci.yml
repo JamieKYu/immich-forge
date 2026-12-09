@@ -6,11 +6,13 @@ name: CI / Release
 #   pull_request            -> TEST ONLY (both suites). The gatekeeper. No secrets,
 #                              no publishing — safe for external/fork contributors.
 #   push to main (merge)    -> test both, then BUILD the extension and upload the
-#                              .zip as a workflow artifact. No publish of any kind.
+#                              .zips as a workflow artifact. No publish of any kind.
 #   push tag  api-v X.Y.Z   -> test the SERVER, then publish the Docker image
 #                              (:latest + :vX.Y.Z). The extension is untouched.
-#   push tag  ext-v X.Y.Z   -> test the EXTENSION, then build the .zip and attach
-#                              it to a draft GitHub Release. Docker is untouched.
+#   push tag  ext-v X.Y.Z   -> test the EXTENSION, then build the Chrome and
+#                              Firefox .zips (+ the source .zip AMO asks for) and
+#                              attach them to a draft GitHub Release. Docker is
+#                              untouched.
 #
 # The two tag families never cross-trigger: an api-v tag can't ship the extension
 # and an ext-v tag can't ship the image. Use scripts/release-server.sh and
@@ -81,7 +83,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version-file: extension/.nvmrc
           cache: npm
           cache-dependency-path: extension/package-lock.json
 
@@ -100,9 +102,10 @@ jobs:
   # === EXTENSION ARTIFACT / RELEASE ============================================
   # Runs on main-merges (artifact only) and ext-v tags (artifact + draft release).
   # Never on a PR, and never on an api-v tag (that's a server-only release).
-  # Artifact-first: the Web Store upload stays a manual, human-reviewed step.
+  # Artifact-first: the Chrome Web Store and Firefox Add-ons (AMO) uploads stay
+  # manual, human-reviewed steps. One ext-v tag ships both, at the same version.
   package-extension:
-    name: Package extension (.zip)
+    name: Package extension (Chrome + Firefox .zips)
     needs: test-extension
     if: >-
       ${{ github.event_name != 'pull_request'
@@ -116,10 +119,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # extension/.nvmrc is also what AMO reviewers use to rebuild from source.
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version-file: extension/.nvmrc
           cache: npm
           cache-dependency-path: extension/package-lock.json
 
@@ -132,37 +136,52 @@ jobs:
         working-directory: extension
         run: npm ci
 
-      # Production build -> extension/dist/ (manifest.json at the root, as the
-      # Chrome Web Store expects).
+      # Production builds -> extension/dist/chrome/ and extension/dist/firefox/,
+      # each with its own manifest.json at the root.
       - name: Build production assets
         working-directory: extension
         run: npm run build
 
-      # Zip the CONTENTS of dist/ so manifest.json lands at the archive root.
-      - name: Package dist into a Web Store .zip
-        working-directory: extension/dist
-        run: zip -r "../../immich-forge-extension-${{ steps.label.outputs.value }}.zip" .
+      # Mozilla's addons-linter, as AMO runs it on upload: errors fail the build.
+      - name: Lint the Firefox build (web-ext)
+        working-directory: extension
+        run: npm run lint:firefox
 
-      - name: Upload .zip as a workflow artifact
+      # Zip the CONTENTS of each dist/<browser>/ so manifest.json lands at the
+      # archive root, as both stores expect. AMO also needs the source for
+      # bundled code: the extension/ tree at this commit, which builds with
+      # `npm ci && npm run build:firefox` (see extension/README.md).
+      - name: Package the .zips
+        env:
+          LABEL: ${{ steps.label.outputs.value }}
+        run: |
+          (cd extension/dist/chrome && zip -r "$GITHUB_WORKSPACE/immich-forge-extension-chrome-$LABEL.zip" .)
+          (cd extension/dist/firefox && zip -r "$GITHUB_WORKSPACE/immich-forge-extension-firefox-$LABEL.zip" .)
+          git archive --format=zip -o "immich-forge-extension-source-$LABEL.zip" HEAD:extension
+
+      - name: Upload .zips as a workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: immich-forge-extension-${{ steps.label.outputs.value }}
-          path: immich-forge-extension-${{ steps.label.outputs.value }}.zip
+          path: immich-forge-extension-*-${{ steps.label.outputs.value }}.zip
           retention-days: 30
 
-      # On an ext-v tag ONLY: attach the .zip to a DRAFT GitHub Release. Draft,
-      # so a human reviews and submits to the Web Store manually.
-      - name: Attach .zip to a draft GitHub Release
+      # On an ext-v tag ONLY: attach the .zips to a DRAFT GitHub Release. Draft,
+      # so a human reviews and submits to each store manually.
+      - name: Attach .zips to a draft GitHub Release
         if: startsWith(github.ref, 'refs/tags/ext-v')
         uses: softprops/action-gh-release@v2
         with:
           draft: true
           name: Extension ${{ steps.label.outputs.value }}
-          files: immich-forge-extension-${{ steps.label.outputs.value }}.zip
+          files: immich-forge-extension-*-${{ steps.label.outputs.value }}.zip
           body: |
-            Automated draft for the Chrome extension. Review before publishing.
+            Automated draft for the browser extension. Review before publishing.
 
-            Upload the attached `.zip` to the Chrome Web Store manually.
+            - **Chrome Web Store:** upload `immich-forge-extension-chrome-${{ steps.label.outputs.value }}.zip`.
+            - **Firefox Add-ons (AMO):** upload `immich-forge-extension-firefox-${{ steps.label.outputs.value }}.zip`,
+              and when asked for source code, `immich-forge-extension-source-${{ steps.label.outputs.value }}.zip`
+              (build steps: extension/README.md, "Building the Firefox package from source").
 
   # === DOCKER PUBLISH ==========================================================
   # Runs ONLY for a pushed api-v*.*.* tag, and ONLY after the server tests pass.

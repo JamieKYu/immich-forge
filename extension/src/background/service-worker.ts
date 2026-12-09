@@ -1,5 +1,6 @@
 // Light up the toolbar icon when the active tab is viewing an Immich photo, and
-// publish that asset id for the side panel to pick up.
+// publish that asset id for the side panel to pick up. Runs as Chrome's service
+// worker and as Firefox's background event page (same code).
 //
 // - Per-tab action state: enabled + green badge on a photo page, disabled (grey,
 //   inert) otherwise. A disabled action won't open the side panel on click, so
@@ -9,11 +10,21 @@
 
 import { parseAssetId } from '../lib/immich-url'
 
-chrome.runtime.onInstalled.addListener(() => {
-  chrome.sidePanel
-    .setPanelBehavior({ openPanelOnActionClick: true })
-    .catch((err) => console.error('sidePanel behavior', err))
-})
+// Clicking the toolbar button opens the panel. Chrome does that itself once
+// told to; Firefox has no side panel API, so its sidebar_action is toggled
+// from the click. toggle() must run straight from the click handler (no await
+// before it), or Firefox rejects it as not user-initiated.
+if (__BROWSER__ === 'firefox') {
+  chrome.action.onClicked.addListener(() => {
+    browser.sidebarAction.toggle().catch((err) => console.error('sidebar toggle', err))
+  })
+} else {
+  chrome.runtime.onInstalled.addListener(() => {
+    chrome.sidePanel
+      .setPanelBehavior({ openPanelOnActionClick: true })
+      .catch((err) => console.error('sidePanel behavior', err))
+  })
+}
 
 // Per-state icon paths (relative to the extension root; copied from public/).
 const iconSet = (state: 'active' | 'inactive') => ({

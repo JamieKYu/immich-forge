@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { type ConnectionResult, isValidForgeUrl, testConnection } from '../lib/connection'
+import { BROWSER } from '../lib/browser'
 import { ensureForgeAccess, hasForgeAccess } from '../lib/host-permissions'
 import { describeOperations } from '../lib/operations'
 import { loadSettings, onSettingsChanged, saveSettings } from '../lib/storage'
@@ -12,7 +13,7 @@ import {
 import { EnhancementControls } from '../ui/EnhancementControls'
 import { EyeIcon, EyeOffIcon } from '../ui/icons'
 
-// Chrome's extension options page: one-time server setup plus the default
+// The extension's options page: one-time server setup plus the default
 // enhancements every photo starts from. The side panel never shows the URL or
 // token; it links here when the connection needs attention.
 export function OptionsApp() {
@@ -132,7 +133,9 @@ function ServerForm({
     }
     // Must be the first await: chrome.permissions.request needs the click gesture.
     if (!(await ensureForgeAccess(forgeUrl))) {
-      setFailure('Chrome needs permission to connect to this address. Try again and choose Allow.')
+      setFailure(
+        `${BROWSER.name} needs permission to connect to this address. Try again and choose Allow.`,
+      )
       return
     }
     setBusy(true)
@@ -243,7 +246,7 @@ function StatusDetail({
   if (status.state === 'no-access') {
     return (
       <p className="muted">
-        Chrome hasn't been allowed to connect to this server.{' '}
+        {BROWSER.name} hasn't been allowed to connect to this server.{' '}
         <a
           href="#"
           onClick={async (e) => {
