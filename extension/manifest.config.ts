@@ -9,7 +9,7 @@ export type Browser = 'chrome' | 'firefox'
 const shared = {
   manifest_version: 3,
   name: 'Forge for Immich',
-  version: '0.1.8',
+  version: '0.1.9',
   description: 'Forge low-quality Immich photos: denoise, upscale, face-restore, colorize.',
   optional_host_permissions: ['http://*/*', 'https://*/*'],
   // Server URL + token and default enhancements: set once, out of the panel.
