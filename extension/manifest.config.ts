@@ -73,6 +73,13 @@ const firefox = {
     },
     open_at_install: false,
   },
+  // Firefox's default MV3 policy for extension pages adds
+  // upgrade-insecure-requests, which rewrites http:// requests to https://.
+  // Forge servers are usually plain http on the LAN (http://192.168.x.x:8000),
+  // so restate the default without it. Chrome's default never had it.
+  content_security_policy: {
+    extension_pages: "script-src 'self'",
+  },
   browser_specific_settings: {
     gecko: {
       // Permanent: AMO ties the listing to this id.
