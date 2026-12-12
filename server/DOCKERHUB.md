@@ -11,7 +11,7 @@ Open a photo in Immich, click the Forge icon, and Forge can:
 
 <br>
 
-You will also need the **[Forge for Immich](https://chromewebstore.google.com/detail/forge-for-immich/ceaoooljelkcaagcljambkdldadpblgc)** Chrome extension.
+You will also need the **Forge for Immich** browser extension for **[Chrome](https://chromewebstore.google.com/detail/forge-for-immich/ceaoooljelkcaagcljambkdldadpblgc)** or **[Firefox](https://addons.mozilla.org/en-US/firefox/addon/forge-for-immich/)**.
 
 ---
 
@@ -85,11 +85,11 @@ Come back to the same address any time to manage server settings.
 <br>
 <br>
 
-### Step 3 — Connect the Chrome extension
+### Step 3 — Connect the browser extension
 
-1. Install **[Forge for Immich](https://chromewebstore.google.com/detail/forge-for-immich/ceaoooljelkcaagcljambkdldadpblgc)** from the Chrome Web Store.
+1. Install **Forge for Immich** from the **[Chrome Web Store](https://chromewebstore.google.com/detail/forge-for-immich/ceaoooljelkcaagcljambkdldadpblgc)** or **[Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/forge-for-immich/)** (Firefox 142+ on desktop).
 2. Click the Forge toolbar icon → **Set up Forge server**.
-3. Enter the **server address** — `http://YOUR_FORGE_IP:8000` (or `http://localhost:8000` if Forge runs on the same computer as your browser) — and your **Forge token** from step 2, then click **Save & test**. Allow access when Chrome asks.
+3. Enter the **server address** — `http://YOUR_FORGE_IP:8000` (or `http://localhost:8000` if Forge runs on the same computer as your browser) — and your **Forge token** from step 2, then click **Save & test**. Allow access when your browser asks.
 4. Open any photo in Immich and click the Forge icon. 🎉
 <br>
 <br>
