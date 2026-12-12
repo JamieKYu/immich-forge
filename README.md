@@ -17,11 +17,11 @@ Unstack in Immich at any time to revert.
 ## Architecture
 
 ```
-┌──────────────────┐    ┌──────────────────────┐    ┌─────────────────┐
-│ Chrome Extension │───▶│  Forge Server        │───▶│  Immich Server  │
-│ (browse, pick,   │    │  (FastAPI + GPU       │    │  (REST API)     │
-│  review, accept) │◀───│   PyTorch pipeline)   │◀───│                 │
-└──────────────────┘    └──────────────────────┘    └─────────────────┘
+┌───────────────────┐    ┌──────────────────────┐    ┌─────────────────┐
+│ Browser Extension │───▶│  Forge Server        │───▶│  Immich Server  │
+│ (browse, pick,    │    │  (FastAPI + GPU       │    │  (REST API)     │
+│  review, accept)  │◀───│   PyTorch pipeline)   │◀───│                 │
+└───────────────────┘    └──────────────────────┘    └─────────────────┘
         talks only to Forge          holds the Immich API key,
                                       pulls originals / uploads / stacks
 ```
@@ -55,9 +55,9 @@ docker run -d --name immich-forge -p 8000:8000 \
   jamiekyu/immich-forge
 ```
 
-Then open `http://<your-ip>:8000` to connect Immich, and install the
-[Forge for Immich](https://chromewebstore.google.com/detail/forge-for-immich/ceaoooljelkcaagcljambkdldadpblgc)
-Chrome extension. Step-by-step instructions per platform:
+Then open `http://<your-ip>:8000` to connect Immich, and install the Forge for
+Immich extension for [Chrome](https://chromewebstore.google.com/detail/forge-for-immich/ceaoooljelkcaagcljambkdldadpblgc) or
+[Firefox](https://addons.mozilla.org/en-US/firefox/addon/forge-for-immich/). Step-by-step instructions per platform:
 [`server/DOCKERHUB.md`](server/DOCKERHUB.md).
 
 ### From source
